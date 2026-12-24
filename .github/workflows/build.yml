@@ -38,6 +38,11 @@
 #
 # Runs only when somebody with write access presses Run workflow.
 #
+# THE CERTIFICATE ISSUER
+#
+# The build passes `-Pmoien.issuerUrl` (Moien's certificate issuer, as android.yml does), so the app downloaded from the website
+# offers signed certificates as the Play build does; without it the app draws none. The address is public (it is also in the web build).
+#
 # Secrets, set in THIS repository: MOIEN_SOURCE_DEPLOY_KEY,
 # ANDROID_DIRECT_KEYSTORE_B64, ANDROID_DIRECT_KEYSTORE_PASSWORD,
 # FIREBASE_ANDROID_GOOGLE_SERVICES.
@@ -122,6 +127,9 @@ jobs:
           DRY: ${{ inputs.dryRun }}
           KEYSTORE_B64: ${{ secrets.ANDROID_DIRECT_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DIRECT_KEYSTORE_PASSWORD }}
+          # Moien's certificate issuer (docs/certificates.md), the same address as android.yml and the web build; empty would draw no
+          # signed certificate in the app. The inference server stays unset here, as in android.yml.
+          ISSUER_URL: https://cert.luxembourgish.app
           GOOGLE_SERVICES: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES }}
 
       - name: Work out the version
@@ -150,10 +158,14 @@ jobs:
             -Pmoien.versionCode="$VERSION_CODE" \
             -Pmoien.versionName="$VERSION_NAME" \
             -Pmoien.keystore="$KEYSTORE" \
-            -Pmoien.keystorePassword="$KEYSTORE_PASSWORD"
+            -Pmoien.keystorePassword="$KEYSTORE_PASSWORD" \
+            -Pmoien.issuerUrl="$ISSUER_URL"
         env:
           DRY: ${{ inputs.dryRun }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DIRECT_KEYSTORE_PASSWORD }}
+          # Moien's certificate issuer (docs/certificates.md), the same address as android.yml and the web build; empty would draw no
+          # signed certificate in the app. The inference server stays unset here, as in android.yml.
+          ISSUER_URL: https://cert.luxembourgish.app
 
       # The release rules, from valnivo-labs/foundation: the exact certificate and
       # its pinned fingerprint. A mis-wired secret fails here rather than publishing
@@ -190,7 +202,7 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           The Moien Android app, installable without Google Play.
 
-          **Version** $VERSION_NAME (version code $VERSION_CODE) · $SIZE_MB MB · Android 6.0 and later
+          **Version** $VERSION_NAME (version code $VERSION_CODE) · $SIZE_MB MB · Android 7.0 and later
           **SHA-256** \`$SHA256\`
           **Signed by** \`CN=Moien, O=Valnivo Labs, L=Luxembourg, C=LU\`
           **Built by** this repository's workflow, run $GITHUB_RUN_NUMBER, from app commit \`$SOURCE_SHA\`
