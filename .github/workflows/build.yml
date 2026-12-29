@@ -184,6 +184,8 @@ jobs:
           fi
           "$TOOLS/aapt2" dump permissions "$APK" > "$RUNNER_TEMP/perms.txt"
           node source/src/lib/release.generated.ts permissions moien "$RUNNER_TEMP/perms.txt"
+          # Without its sign-in the app has no sync and no practice either (2.0.173).
+          source/tools/android-signin-check.sh "$APK"
           cp "$APK" "$RUNNER_TEMP/$APK_OUT"
           ( cd "$RUNNER_TEMP" && sha256sum "$APK_OUT" > "$APK_OUT.sha256" )
           echo "SIZE_MB=$(awk "BEGIN { printf \"%.1f\", $(wc -c < "$RUNNER_TEMP/$APK_OUT") / 1048576 }")" >> "$GITHUB_ENV"
